@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小一小二奧數思維挑戰 🌟</title>
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --background: #F7FFF7;
+            --text: #2F3E46;
+        }
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+            border: 4px solid var(--secondary);
+            box-sizing: border-box;
+        }
+        h1, h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+        }
+        .progress-bar {
+            background: #eee;
+            height: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .progress {
+            background: var(--secondary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .option-btn {
+            background: #fff;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #FFF5F5;
+            transform: translateY(-2px);
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .drag-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin: 20px 0;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 12px;
+        }
+        .drag-items {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            min-height: 50px;
+            align-items: center;
+        }
+        .drag-item {
+            background: var(--accent);
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: grab;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border: 2px dashed #e6c300;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .drag-item:active {
+            cursor: grabbing;
+        }
+        .drop-targets {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .drop-target {
+            background: #fff;
+            border: 2px dashed #999;
+            padding: 15px;
+            border-radius: 12px;
+            min-width: 120px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .drop-target * {
+            pointer-events: none;
+        }
+        .drop-target.hovered {
+            background: #e0f7fa;
+            border-color: var(--secondary);
+            border-style: solid;
+        }
+        .placed-slot {
+            color: #007BFF;
+            margin-top: 8px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: #f0f8ff;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+        .feedback.correct {
+            background-color: #D4EDDA;
+            color: #155724;
+        }
+        .feedback.wrong {
+            background-color: #F8D7DA;
+            color: #721C24;
+        }
+        .next-btn, .start-btn {
+            display: block;
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .next-btn:hover, .start-btn:hover {
+            background: #ff5252;
+        }
+        .record-item {
+            border-bottom: 1px solid #eee;
+            padding: 12px 0;
+            line-height: 1.4;
+        }
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            color: white;
+            margin-left: 10px;
+            display: inline-block;
+        }
+        .badge-correct { background: #28a745; }
+        .badge-wrong { background: #dc3545; }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-box"></div>
+
+<script>
+// 全新 20 題題庫：純加減法、空間、數數、邏輯（完全移除乘除算術）
+const defaultPool = [
+    {
+        type: "choice",
+        question: "【數字規律】觀察這串數字：1, 2, 4, 7, 11, ( )。括號裡應該填什麼？",
+        options: ["15", "16", "17", "14"],
+        answer: "16",
+        explain: "看相鄰數字加了多少：1(+1)=2，2(+2)=4，4(+3)=7，7(+4)=11。所以接下來要加 5，11 + 5 = 16！"
+    },
+    {
+        type: "choice",
+        question: "【雙向排隊】小朋友排成一隊，從前面數小紅是第 5 個，從後面數小紅是第 4 個。這一隊一共有幾個人？",
+        options: ["9人", "8人", "7人", "10人"],
+        answer: "8人",
+        explain: "我們可以數數看：小紅前面有 4 個人，後面有 3 個人，再加上小紅自己 1 人， 4 + 3 + 1 = 8 人。"
+    },
+    {
+        type: "choice",
+        question: "【年齡變化】大華今年 7 歲，爸爸今年 35 歲。再過 5 年後，大華比爸爸小幾歲？",
+        options: ["28歲", "33歲", "23歲", "30歲"],
+        answer: "28歲",
+        explain: "不管過多少年，兩人的年齡差永遠都不會變！現在爸爸比大華大 35 - 7 = 28 歲，5年後也一樣差 28 歲。"
+    },
+    {
+        type: "choice",
+        question: "【重疊算長度】有兩張一樣長 10 公分的紙條。把牠們重疊 2 公分黏在一起，黏好之後的總長度是多少公分？",
+        options: ["20公分", "18公分", "16公分", "12公分"],
+        answer: "18公分",
+        explain: "如果不重疊，兩張加起來是 10 + 10 = 20 公分。因為重疊了 2 公分，就要扣掉這段重複的長度：20 - 2 = 18 公分。"
+    },
+    {
+        type: "choice",
+        question: "【蝸牛爬牆】一隻蝸牛想爬上 4 公尺高的牆。牠白天往上爬 3 公尺，晚上睡覺會向下滑 2 公尺。請問牠第幾天可以爬到牆頂？",
+        options: ["4天", "3天", "2天", "1天"],
+        answer: "2天",
+        explain: "第一天白天爬 3 公尺，晚上滑下 2 公尺，停在 1 公尺處。第二天白天從 1 公尺再往上爬 3 公尺，剛好是 1 + 3 = 4 公尺到達牆頂，到了就不會再滑下來囉！"
+    },
+    {
+        type: "choice",
+        question: "【一邊多一邊少】一條馬路兩邊共停了 12 輛車。左邊停的車比右邊多了 2 輛。請問少的那一邊（右邊）停了幾輛車？",
+        options: ["5輛", "6輛", "7輛", "4輛"],
+        answer: "5輛",
+        explain: "我們先把左邊多出來的 2 輛車拿走，剩下 12 - 2 = 10 輛車。這時候兩邊一樣多，也就是一邊 5 輛。所以少的那邊是 5 輛（多的是 5 + 2 = 7 輛）。"
+    },
+    {
+        type: "choice",
+        question: "【排隊夾心問題】10 個小朋友排成一橫排。從左邊數起，小華是第 4 個；從右邊數起，小明是第 3 個。小華和小明中間隔了幾個人？",
+        options: ["3人", "4人", "5人", "2人"],
+        answer: "3人",
+        explain: "總共 10 人。小華和她左邊共 4 人，小明和他右邊共 3 人。把兩邊拿掉：10 - 4 - 3 = 3 人，所以中間隔了 3 個人。"
+    },
+    {
+        type: "choice",
+        question: "【剪角問題】一個三角形的紙片有 3 個角。用剪刀一刀剪去其中 1 個角，這張紙片最多會變成幾個角？",
+        options: ["2個", "3個", "4個", "5個"],
+        answer: "4個",
+        explain: "當你一刀把原本的一個尖角剪掉時，切口的地方會變平，反而會生出 2 個新角！所以原本的 3 個角減去 1 個，再加上新生的 2 個，3 - 1 + 2 = 4 個角。"
+    },
+    {
+        type: "choice",
+        question: "【智力腦筋急轉彎】房間裡點燃了 6 支蠟燭，風吹滅了 2 支，後來媽媽把窗戶關上。請問最後還剩幾支蠟燭？",
+        options: ["4支", "2支", "6支", "0支"],
+        answer: "2支",
+        explain: "注意題目問的是「最後剩下」！那些沒有被風吹滅的 4 支蠟燭最後都會全部燒光融化，只有被吹滅的 2 支會完整地剩下來。"
+    },
+    {
+        type: "choice",
+        question: "【單雙數規律】○ △ △ ○ △ △ ○ △ ( )。根據前面的圖形規律，括號裡應該是什麼？",
+        options: ["○", "△", "□", "🌟"],
+        answer: "△",
+        explain: "這個圖形的規律是「一個圓形、兩個三角形」一直重複。目前已經有一個圓形、一個三角形，所以接下來應該還是三角形 △。"
+    },
+    {
+        type: "choice",
+        question: "【加減單雙數】小明把兩個「單數」加在一起（例如 3 + 5 ）。請問算出來的答案會是單數還是雙數？",
+        options: ["一定是單數", "一定是雙數", "有時候單數，有時候雙數", "不知道"],
+        answer: "一定是雙數",
+        explain: "單數和單數加在一起，原本落單的兩個 1 剛好可以湊成一對，所以答案一定會變成雙數！"
+    },
+    {
+        type: "choice",
+        question: "【天平秤重】有 3 顆大小一模一樣的球，其中有 1 顆比較輕。如果用沒有刻度的天平來比較，最少拿去秤幾次就「一定」能找出輕的球？",
+        options: ["1次", "2次", "3次", "秤不出來"],
+        answer: "1次",
+        explain: "隨便拿 2 顆球放在天平兩邊。如果平衡，那剩下沒秤的那顆就是輕的；如果不平衡，翹起來的那一邊就是輕的。所以只要秤 1 次就能知道！"
+    },
+    {
+        type: "choice",
+        question: "【誰最矮？】小張比小李高，小王比小張高，小李比小劉高。這四個人裡面誰最矮？",
+        options: ["小張", "小李", "小王", "小劉"],
+        answer: "小劉",
+        explain: "我們來排大小：小王比小張高，小張比小李高，小李又比小劉高。所以從小到大排，小劉是在最矮的位置。"
+    },
+    {
+        type: "choice",
+        question: "【移多補少】哥哥有 14 張貼紙，弟弟有 6 張貼紙。哥哥要給弟弟幾張貼紙，兩個人的貼紙才會一樣多？",
+        options: ["8張", "4張", "2張", "3張"],
+        answer: "4張",
+        explain: "哥哥比弟弟多出 14 - 6 = 8 張。要把這多出來的 8 張分一半給弟弟，也就是拿 4 張給弟弟，這樣兩個人就都會有 10 張了。"
+    },
+    {
+        type: "choice",
+        question: "【基礎圖形計數】用 4 根一樣長的小棒子可以排成一個正方形。如果要排成兩個相連的正方形，最少需要幾根小棒子？",
+        options: ["8根", "7根", "6根", "5根"],
+        answer: "7根",
+        explain: "第一個正方形需要 4 根。第二個正方形可以和第一個「共用」中間的那一根牆壁，所以第二個只要再補 3 根就可以了，4 + 3 = 7 根。"
+    },
+    {
+        type: "drag",
+        question: "【單雙數分類】請把數字拖曳到對應的分類框中：6、9",
+        items: ["6", "9"],
+        targets: ["A框(雙數)", "B框(單數)"],
+        answer: {"A框(雙數)": "6", "B框(單數)": "9"},
+        explain: "6 可以兩兩平分是一對一對的雙數；9 平分到最後會落單一個，是單數！"
+    },
+    {
+        type: "drag",
+        question: "【時鐘前後】請幫時鐘的上下午時間進行配對：(A)現在是上午9點，2小時前是幾點？ (B)現在是下午1點，3小時後是幾點？",
+        items: ["7點", "4點"],
+        targets: ["A框(2小時前)", "B框(3小時後)"],
+        answer: {"A框(2小時前)": "7點", "B框(3小時後)": "4點"},
+        explain: "上午 9 點往回數 2 個小時：8點、7點。下午 1 點往後數 3 個小時：2點、3點、4點。"
+    },
+    {
+        type: "drag",
+        question: "【比大小配對】請將合適的數字放進正確的條件框中：",
+        items: ["15", "8"],
+        targets: ["A框(比10大)", "B框(比10小)"],
+        answer: {"A框(比10大)": "15", "B框(比10小)": "8"},
+        explain: "15 比 10 還要大，8 比 10 還要小，放對了嗎？"
+    },
+    {
+        type: "drag",
+        question: "【基礎加減配對】請將正確的計算結果拉到對應的算式框中：",
+        items: ["12", "5"],
+        targets: ["A框 ( 7 + 5 )", "B框 ( 13 - 8 )"],
+        answer: {"A框 ( 7 + 5 )": "12", "B框 ( 13 - 8 )": "5"},
+        explain: "用數數或手指頭算算看：7 再加 5 得到 12；13 拿掉 8 剩下 5。"
+    },
+    {
+        type: "choice",
+        question: "【計數邏輯】樹上有 8 隻小鳥在唱歌，飛來了 4 隻，又飛走了 3 隻。現在樹上一共有幾隻小鳥？",
+        options: ["9隻", "8隻", "12隻", "7隻"],
+        answer: "9隻",
+        explain: "一步一步算：原本 8 隻，飛來 4 隻變成 8 + 4 = 12 隻；又飛走 3 隻，剩下 12 - 3 = 9 隻。"
+    }
+];
+
+const SPREADSHEET_URL = "YOUR_GOOGLE_SHEET_JSON_URL_HERE"; 
+
+let questionPool = [...defaultPool];
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let history = [];
+let dragAnswers = {}; 
+
+async function fetchOnlineQuestions() {
+    if(SPREADSHEET_URL.includes("YOUR_GOOGLE_SHEET")) return;
+    try {
+        const res = await fetch(SPREADSHEET_URL);
+        const data = await res.json();
+        if(data && data.length > 0) {
+            questionPool = data;
+        }
+    } catch (e) {
+        console.log("網絡題庫加載失敗，使用內建基本題庫。");
+    }
+}
+
+function showStartScreen() {
+    const box = document.getElementById('game-box');
+    box.innerHTML = `
+        <h1>🌟 兒童思維奧數大挑戰 🌟</h1>
+        <p style="text-align:center; font-size:1.1rem; line-height: 1.6;">
+            純邏輯與加減法大考驗！🙅‍♂️ 沒有乘除法喔！<br>
+            每次隨機抽出 4 題不重複。<br>
+            準備好挑戰滿分 20 分了嗎？
+        </p>
+        <button class="start-btn" onclick="startGame()">開始挑戰！</button>
+    `;
+}
+
+function startGame() {
+    // Fisher-Yates 洗牌演算法，確保不撞題
+    let poolCopy = [...questionPool];
+    for (let i = poolCopy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+    }
+    
+    currentQuestions = poolCopy.slice(0, 4);
+    currentIndex = 0;
+    score = 0;
+    history = [];
+    
+    renderQuestion();
+}
+
+function renderQuestion() {
+    dragAnswers = {};
+    const box = document.getElementById('game-box');
+    const q = currentQuestions[currentIndex];
+    
+    let html = `
+        <div class="progress-bar"><div class="progress" style="width: ${(currentIndex)/4*100}%"></div></div>
+        <h2>第 ${currentIndex + 1} 題 / 共 4 題</h2>
+        <div class="question-text">${q.question}</div>
+    `;
+
+    if (q.type === 'choice') {
+        html += `<div class="options-container">`;
+        q.options.forEach(opt => {
+            html += `<button class="option-btn" onclick="checkChoiceAnswer('${opt}')">${opt}</button>`;
+        });
+        html += `</div>`;
+    } else if (q.type === 'drag') {
+        html += `
+            <div class="drag-container">
+                <p style="margin:0 0 10px 0; font-size:0.9rem; color:#666; text-align:center;">💡 請將黃色小方塊拖曳到下方對應的白色框框中</p>
+                <div class="drag-items" id="drag-items">
+        `;
+        const shuffledItems = [...q.items].sort(() => 0.5 - Math.random());
+        shuffledItems.forEach((item, i) => {
+            html += `<div class="drag-item" draggable="true" ondragstart="drag(event)" id="drag-item-${currentIndex}-${i}">${item}</div>`;
+        });
+        html += `</div><div class="drop-targets">`;
+        q.targets.forEach(target => {
+            html += `
+                <div class="drop-target" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, '${target}')">
+                    <div style="font-size:0.95rem; color:#555;">${target}</div>
+                    <div class="placed-slot" id="target-${target}">---</div>
+                </div>`;
+            dragAnswers[target] = null;
+        });
+        html += `</div></div>
+        <button class="next-btn" id="submit-drag-btn" onclick="checkDragAnswer()">確定提交</button>
+        `;
+    }
+
+    html += `
+        <div class="feedback" id="feedback-box"></div>
+        <button class="next-btn" id="next-btn" style="display:none;" onclick="nextQuestion()">下一題 👉</button>
+    `;
+    
+    box.innerHTML = html;
+}
+
+function checkChoiceAnswer(selected) {
+    const q = currentQuestions[currentIndex];
+    const isCorrect = selected === q.answer;
+    
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+    
+    showFeedback(isCorrect, q.answer, q.explain);
+}
+
+function drag(ev) {
+    ev.dataTransfer.setData("text/plain", ev.target.innerText.trim());
+}
+
+function allowDrop(ev) {
+    ev.preventDefault();
+    const targetBox = ev.target.closest('.drop-target');
+    if (targetBox) {
+        targetBox.classList.add('hovered');
+    }
+}
+
+function dragLeave(ev) {
+    const targetBox = ev.target.closest('.drop-target');
+    if (targetBox) {
+        targetBox.classList.remove('hovered');
+    }
+}
+
+function drop(ev, targetName) {
+    ev.preventDefault();
+    const targetBox = ev.target.closest('.drop-target');
+    if (targetBox) {
+        targetBox.classList.remove('hovered');
+    }
+    
+    const data = ev.dataTransfer.getData("text/plain");
+    if (data) {
+        document.getElementById(`target-${targetName}`).innerText = data;
+        dragAnswers[targetName] = data;
+    }
+}
+
+function checkDragAnswer() {
+    const q = currentQuestions[currentIndex];
+    
+    for (let key in dragAnswers) {
+        if (!dragAnswers[key] || dragAnswers[key] === "---") {
+            alert("小朋友，要把所有黃色方塊都放進框框裡才能檢查喔！");
+            return;
+        }
+    }
+    
+    let isCorrect = true;
+    for (let key in dragAnswers) {
+        if (dragAnswers[key] !== q.answer[key]) {
+            isCorrect = false;
+        }
+    }
+    
+    document.getElementById('submit-drag-btn').style.display = 'none';
+    
+    let ansText = "";
+    for(let key in q.answer) { 
+        ansText += `<br>【${key}】正確應該是：<b>${q.answer[key]}</b>`;
+    }
+
+    showFeedback(isCorrect, ansText, q.explain);
+}
+
+function showFeedback(isCorrect, ans, explain) {
+    const fb = document.getElementById('feedback-box');
+    fb.style.display = 'block';
+    
+    if (isCorrect) {
+        fb.className = "feedback correct";
+        fb.innerHTML = `🎉 太棒了！答對了！<br><span style="font-size:0.95rem; font-weight:normal;">${explain}</span>`;
+        score += 5;
+        history.push({ q: currentQuestions[currentIndex].question, res: true });
+    } else {
+        fb.className = "feedback wrong";
+        fb.innerHTML = `💡 別灰心，再動動腦！正確答案是：${ans}<br><span style="font-size:0.95rem; font-weight:normal; margin-top:5px; display:block;">${explain}</span>`;
+        history.push({ q: currentQuestions[currentIndex].question, res: false });
+    }
+    
+    document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if (currentIndex < 4) {
+        renderQuestion();
+    } else {
+        renderResult();
+    }
+}
+
+function renderResult() {
+    const box = document.getElementById('game-box');
+    let historyHtml = "";
+    
+    history.forEach((item, index) => {
+        let shortQ = item.q.replace(/<[^>]*>/g, '').substring(0, 24);
+        historyHtml += `
+            <div class="record-item">
+                <strong>第 ${index+1} 題：</strong> ${shortQ}...
+                <span class="status-badge ${item.res ? 'badge-correct' : 'badge-wrong'}">${item.res ? '答對' : '答錯'}</span>
+            </div>
+        `;
+    });
+
+    box.innerHTML = `
+        <h1>🏆 挑戰完成！ 🏆</h1>
+        <div style="text-align:center; margin: 20px 0;">
+            <span style="font-size: 3.5rem; font-weight: bold; color: var(--primary);">${score}</span> 
+            <span style="font-size: 1.5rem;"> / 20 分</span>
+        </div>
+        <h3>📝 答題紀錄摘要：</h3>
+        <div>${historyHtml}</div>
+        <button class="start-btn" onclick="startGame()">再玩一次 🔄</button>
+    `;
+}
+
+fetchOnlineQuestions().then(() => {
+    showStartScreen();
+});
+</script>
+
+</body>
+</html>
